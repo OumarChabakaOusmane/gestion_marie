@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Enregistrement Naissance</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+  <div class="container mt-5">
+    <h2 class="mb-4">Enregistrement d'un acte de naissance</h2>
+    <form id="naissanceForm">
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label for="nomEnfant" class="form-label">Nom de l'enfant</label>
+          <input type="text" class="form-control" id="nomEnfant" required>
+        </div>
+        <div class="col-md-6">
+          <label for="prenomsEnfant" class="form-label">Prénoms de l'enfant</label>
+          <input type="text" class="form-control" id="prenomsEnfant" required>
+        </div>
+        <div class="col-md-4">
+          <label for="dateNaissance" class="form-label">Date de naissance</label>
+          <input type="date" class="form-control" id="dateNaissance" required>
+        </div>
+        <div class="col-md-4">
+          <label for="lieuNaissance" class="form-label">Lieu de naissance</label>
+          <input type="text" class="form-control" id="lieuNaissance" required>
+        </div>
+        <div class="col-md-4">
+          <label for="sexe" class="form-label">Sexe</label>
+          <select class="form-select" id="sexe" required>
+            <option value="">Choisir...</option>
+            <option value="M">Masculin</option>
+            <option value="F">Féminin</option>
+          </select>
+        </div>
+        <div class="col-md-6">
+          <label for="nomPere" class="form-label">Nom du père</label>
+          <input type="text" class="form-control" id="nomPere" required>
+        </div>
+        <div class="col-md-6">
+          <label for="nomMere" class="form-label">Nom de la mère</label>
+          <input type="text" class="form-control" id="nomMere" required>
+        </div>
+        <div class="col-md-6">
+          <label for="declarant" class="form-label">Déclarant</label>
+          <input type="text" class="form-control" id="declarant" required>
+        </div>
+        <div class="col-md-6">
+          <label for="commune" class="form-label">Commune</label>
+          <input type="text" class="form-control" id="commune" required>
+        </div>
+        <div class="col-12">
+          <button type="submit" class="btn btn-primary">Enregistrer</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    document.getElementById('naissanceForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const formData = {
+        numeroActe: 'NA-' + Date.now(),
+        nomEnfant: document.getElementById('nomEnfant').value,
+        prenomsEnfant: document.getElementById('prenomsEnfant').value,
+        dateNaissance: document.getElementById('dateNaissance').value,
+        lieuNaissance: document.getElementById('lieuNaissance').value,
+        sexe: document.getElementById('sexe').value,
+        nomPere: document.getElementById('nomPere').value,
+        nomMere: document.getElementById('nomMere').value,
+        declarant: document.getElementById('declarant').value,
+        commune: document.getElementById('commune').value,
+        officierEtatCivil: "Officier par défaut" // À remplacer par l'utilisateur connecté
+      };
+
+      try {
+        const response = await fetch('/api/naissances', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(formData)
+        });
+
+        if (response.ok) {
+          alert('Acte de naissance enregistré avec succès!');
+          e.target.reset();
+        } else {
+          const error = await response.json();
+          throw new Error(error.error);
+        }
+      } catch (error) {
+        alert('Erreur: ' + error.message);
+      }
+    });
+  </script>
+</body>
+</html>

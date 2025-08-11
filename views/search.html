@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Recherche d'actes</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+  <div class="container mt-5">
+    <h2 class="mb-4">Recherche d'actes d'état civil</h2>
+    
+    <div class="card mb-4">
+      <div class="card-body">
+        <form id="searchForm">
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label for="acteType" class="form-label">Type d'acte</label>
+              <select class="form-select" id="acteType">
+                <option value="all">Tous les types</option>
+                <option value="naissance">Naissance</option>
+                <option value="mariage">Mariage</option>
+                <option value="deces">Décès</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label for="nom" class="form-label">Nom</label>
+              <input type="text" class="form-control" id="nom">
+            </div>
+            <div class="col-md-4">
+              <label for="prenoms" class="form-label">Prénoms</label>
+              <input type="text" class="form-control" id="prenoms">
+            </div>
+            <div class="col-md-4">
+              <label for="dateDebut" class="form-label">Date début</label>
+              <input type="date" class="form-control" id="dateDebut">
+            </div>
+            <div class="col-md-4">
+              <label for="dateFin" class="form-label">Date fin</label>
+              <input type="date" class="form-control" id="dateFin">
+            </div>
+            <div class="col-md-4">
+              <label for="commune" class="form-label">Commune</label>
+              <input type="text" class="form-control" id="commune">
+            </div>
+            <div class="col-12">
+              <button type="submit" class="btn btn-primary">Rechercher</button>
+              <button type="reset" class="btn btn-outline-secondary">Réinitialiser</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+    
+    <div class="card">
+      <div class="card-body">
+        <h5 class="card-title">Résultats de recherche</h5>
+        <div class="table-responsive">
+          <table class="table table-striped">
+            <thead>
+              <tr>
+                <th>Type</th>
+                <th>Numéro</th>
+                <th>Nom</th>
+                <th>Prénoms</th>
+                <th>Date</th>
+                <th>Commune</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="resultsTable">
+              <!-- Les résultats seront ajoutés ici par JavaScript -->
+            </tbody>
+          </table>
+        </div>
+        <nav aria-label="Page navigation" class="mt-3">
+          <ul class="pagination justify-content-center" id="pagination">
+            <!-- La pagination sera ajoutée ici par JavaScript -->
+          </ul>
+        </nav>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    let currentPage = 1;
+    const itemsPerPage = 10;
+    
+    document.getElementById('searchForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      currentPage = 1;
+      await performSearch();
+    });
+    
+    async function performSearch() {
+      const searchCriteria = {
+        type: document.getElementById('acteType').value,
+        nom: document.getElementById('nom').value,
+        prenoms: document.getElementById('prenoms').value,
+        dateDebut: document.getElementById('dateDebut').value,
+        dateFin: document.getElementById('dateFin').value,
+        commune: document.getElementById('commune').value,
+        page: currentPage,
+        limit: itemsPerPage
+      };
+      
+      try {
+        const response = await fetch('/api/actes/search', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(searchCriteria)
+        });
+        
+        if (!response.ok) {
+          throw new Error('Erreur lors de la recherche');
+        }
+        
+        const data = await response.json();
+        displayResults(data.results);
+        setupPagination(data.total, data.page, data.pages);
+      } catch (error) {
+        console.error('Erreur:', error);
+        alert('Une erreur est survenue lors de la recherche');
+      }
+    }
+    
+    function displayResults(results) {
+      const tableBody = document.getElementById('resultsTable');
+      tableBody.innerHTML = '';
+      
+      if (results.length === 0) {
+        const row = document.createElement('tr');
+        row.innerHTML = '<td colspan="7" class="text-center">Aucun résultat trouvé</td>';
+        tableBody.appendChild(row);
+        return;
+      }
+      
+      results.forEach(acte => {
+        const row = document.createElement('tr');
+        
+        let type = '';
+        let nom = '';
+        let prenoms = '';
+        let date = '';
+        
+        if (acte.type === 'naissance') {
+          type = 'Naissance';
+          nom = acte.nomEnfant;
+          prenoms = acte.prenomsEnfant;
+          date = new Date(acte.dateNaissance).toLocaleDateString();
+        } else if (acte.type === 'mariage') {
+          type = 'Mariage';
+          nom = acte.nomEpoux;
+          prenoms = acte.prenomEpoux + ' & ' + acte.nomEpouse + ' ' + acte.prenomEpouse;
+          date = new Date(acte.dateMariage).toLocaleDateString();
+        } else {
+          type = 'Décès';
+          nom = acte.nomDefunt;
+          prenoms = acte.prenomsDefunt;
+          date = new Date(acte.dateDeces).toLocaleDateString();
+        }
+        
+        row.innerHTML = `
+          <td>${type}</td>
+          <td>${acte.numeroActe}</td>
+          <td>${nom}</td>
+          <td>${prenoms}</td>
+          <td>${date}</td>
+          <td>${acte.commune}</td>
+          <td>
+            <button class="btn btn-sm btn-outline-primary">Voir</button>
+            <button class="btn btn-sm btn-outline-secondary">Imprimer</button>
+          </td>
+        `;
+        tableBody.appendChild(row);
+      });
+    }
+    
+    function setupPagination(totalItems, currentPage, totalPages) {
+      const pagination = document.getElementById('pagination');
+      pagination.innerHTML = '';
+      
+      // Bouton Précédent
+      const prevLi = document.createElement('li');
+      prevLi.className = `page-item ${currentPage === 1 ? 'disabled' : ''}`;
+      prevLi.innerHTML = '<a class="page-link" href="#" aria-label="Previous"><span aria-hidden="true">&laquo;</span></a>';
+      prevLi.addEventListener('click', (e) => {
+        e.preventDefault();
+        if (currentPage > 1) {
+          currentPage--;
+          performSearch();
+        }
+      });
+      pagination.appendChild(prevLi);
+      
+      // Numéros de page
+      for (let i = 1; i <= totalPages; i++) {
+        const pageLi = document.createElement('li');
+        pageLi.className = `page-item ${i === currentPage ? 'active' : ''}`;
+        pageLi.innerHTML = `<a class="page-link" href="#">${i}</a>`;
+        pageLi.addEventListener('click', (e) => {
+          e.preventDefault();
+          currentPage = i;
+          performSearch();
+        });
+        pagination.appendChild(pageLi);
+      }
+      
+      // Bouton Suivant
+      const nextLi = document.createElement('li');
+      nextLi.className = `page-item ${currentPage === totalPages ? 'disabled' : ''}`;
+      nextLi.innerHTML = '<a class="page-link" href="#" aria-label="Next"><span aria-hidden="true">&raquo;</span></a>';
+      nextLi.addEventListener('click', (e) => {
+        e.preventDefault();
+        if (currentPage < totalPages) {
+          currentPage++;
+          performSearch();
+        }
+      });
+      pagination.appendChild(nextLi);
+    }
+  </script>
+</body>
+</html>

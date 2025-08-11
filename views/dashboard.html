@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tableau de bord</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/chart.js@3.7.1/dist/chart.min.css">
+</head>
+<body>
+  <div class="container-fluid">
+    <div class="row">
+      <nav class="col-md-2 d-none d-md-block bg-light sidebar">
+        <div class="sidebar-sticky">
+          <ul class="nav flex-column">
+            <li class="nav-item">
+              <a class="nav-link active" href="#">
+                Tableau de bord
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="#">
+                Naissances
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="#">
+                Mariages
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="#">
+                Décès
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="#">
+                Statistiques
+              </a>
+            </li>
+          </ul>
+        </div>
+      </nav>
+
+      <main role="main" class="col-md-9 ml-sm-auto col-lg-10 px-4">
+        <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+          <h1 class="h2">Tableau de bord</h1>
+          <div class="btn-toolbar mb-2 mb-md-0">
+            <div class="btn-group mr-2">
+              <button type="button" class="btn btn-sm btn-outline-secondary">Exporter</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col-md-4">
+            <div class="card text-white bg-primary mb-3">
+              <div class="card-body">
+                <h5 class="card-title">Naissances</h5>
+                <p class="card-text display-4" id="naissancesCount">0</p>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="card text-white bg-success mb-3">
+              <div class="card-body">
+                <h5 class="card-title">Mariages</h5>
+                <p class="card-text display-4" id="mariagesCount">0</p>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="card text-white bg-danger mb-3">
+              <div class="card-body">
+                <h5 class="card-title">Décès</h5>
+                <p class="card-text display-4" id="decesCount">0</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row mt-4">
+          <div class="col-md-8">
+            <canvas id="actesChart" height="300"></canvas>
+          </div>
+          <div class="col-md-4">
+            <h4>Derniers actes enregistrés</h4>
+            <div class="list-group" id="recentActs">
+              <!-- Les actes récents seront ajoutés ici par JavaScript -->
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@3.7.1/dist/chart.min.js"></script>
+  <script>
+    // Charger les données du tableau de bord
+    async function loadDashboardData() {
+      try {
+        const response = await fetch('/api/dashboard');
+        const data = await response.json();
+        
+        // Mettre à jour les compteurs
+        document.getElementById('naissancesCount').textContent = data.naissancesCount;
+        document.getElementById('mariagesCount').textContent = data.mariagesCount;
+        document.getElementById('decesCount').textContent = data.decesCount;
+        
+        // Mettre à jour les actes récents
+        const recentActsContainer = document.getElementById('recentActs');
+        recentActsContainer.innerHTML = '';
+        data.recentActs.forEach(acte => {
+          const acteElement = document.createElement('a');
+          acteElement.href = '#';
+          acteElement.className = 'list-group-item list-group-item-action';
+          
+          let acteType = '';
+          let acteDetails = '';
+          if (acte.type === 'naissance') {
+            acteType = 'Naissance';
+            acteDetails = `${acte.nomEnfant} ${acte.prenomsEnfant}`;
+          } else if (acte.type === 'mariage') {
+            acteType = 'Mariage';
+            acteDetails = `${acte.nomEpoux} & ${acte.nomEpouse}`;
+          } else {
+            acteType = 'Décès';
+            acteDetails = `${acte.nomDefunt} ${acte.prenomsDefunt}`;
+          }
+          
+          acteElement.innerHTML = `
+            <div class="d-flex w-100 justify-content-between">
+              <h6 class="mb-1">${acteType}</h6>
+              <small>${new Date(acte.date).toLocaleDateString()}</small>
+            </div>
+            <p class="mb-1">${acteDetails}</p>
+            <small>${acte.commune}</small>
+          `;
+          recentActsContainer.appendChild(acteElement);
+        });
+        
+        // Créer le graphique
+        createChart(data.monthlyStats);
+      } catch (error) {
+        console.error('Erreur lors du chargement du tableau de bord:', error);
+      }
+    }
+    
+    function createChart(monthlyStats) {
+      const ctx = document.getElementById('actesChart').getContext('2d');
+      const chart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Jun', 'Jul', 'Aoû', 'Sep', 'Oct', 'Nov', 'Déc'],
+          datasets: [
+            {
+              label: 'Naissances',
+              data: monthlyStats.naissances,
+              backgroundColor: 'rgba(54, 162, 235, 0.7)',
+              borderColor: 'rgba(54, 162, 235, 1)',
+              borderWidth: 1
+            },
+            {
+              label: 'Mariages',
+              data: monthlyStats.mariages,
+              backgroundColor: 'rgba(75, 192, 192, 0.7)',
+              borderColor: 'rgba(75, 192, 192, 1)',
+              borderWidth: 1
+            },
+            {
+              label: 'Décès',
+              data: monthlyStats.deces,
+              backgroundColor: 'rgba(255, 99, 132, 0.7)',
+              borderColor: 'rgba(255, 99, 132, 1)',
+              borderWidth: 1
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          scales: {
+            y: {
+              beginAtZero: true
+            }
+          }
+        }
+      });
+    }
+    
+    // Charger les données au chargement de la page
+    document.addEventListener('DOMContentLoaded', loadDashboardData);
+  </script>
+</body>
+</html>
