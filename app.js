@@ -1,16 +1,17 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const path = require('path');
+const helmet = require('helmet'); // Ajout de helmet
 
 const app = express();
 
-// Connexion à MongoDB
-mongoose.connect('mongodb://localhost:27017/etat_civil_tchad', {
-  useNewUrlParser: true,
-  useUnifiedTopology: true
-})
-.then(() => console.log('Connecté à MongoDB'))
-.catch(err => console.error('Erreur de connexion à MongoDB:', err));
+// Activation des protections de sécurité Helmet
+app.use(helmet()); // Cette seule ligne ajoute 11 protections de sécurité
+
+// Connexion à MongoDB (version simplifiée)
+mongoose.connect('mongodb://localhost:27017/marie')
+  .then(() => console.log('Connecté à MongoDB'))
+  .catch(err => console.error('Erreur de connexion à MongoDB:', err));
 
 // Middleware
 app.use(express.json());
@@ -41,4 +42,5 @@ app.get('/recherche', (req, res) => {
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log(`Serveur démarré sur le port ${PORT}`);
+  console.log(`Protections de sécurité Helmet activées`);
 });
